@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knihovna - Databáze</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .section {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .empty {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>📚 Databáze knihovny</h1>
+    
+    <div class="container">
+        <div class="section">
+            <h2>Autoři</h2>
+            <table id="authorsTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Jméno</th>
+                        <th>Země</th>
+                    </tr>
+                </thead>
+                <tbody id="authorsBody">
+                    <tr><td colspan="3" class="empty">Načítání...</td></tr>
+                </tbody>
+            </table>
+            
+            <h3 style="margin-top: 30px;">Přidat autora</h3>
+            <form id="authorForm">
+                <div class="form-group">
+                    <label>Jméno:</label>
+                    <input type="text" id="authorName" required>
+                </div>
+                <div class="form-group">
+                    <label>Země:</label>
+                    <input type="text" id="authorCountry" required>
+                </div>
+                <button type="submit">Přidat autora</button>
+            </form>
+        </div>
+        
+        <div class="section">
+            <h2>Knihy</h2>
+            <table id="booksTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Název</th>
+                        <th>Autor</th>
+                        <th>Rok</th>
+                    </tr>
+                </thead>
+                <tbody id="booksBody">
+                    <tr><td colspan="4" class="empty">Načítání...</td></tr>
+                </tbody>
+            </table>
+            
+            <h3 style="margin-top: 30px;">Přidat knihu</h3>
+            <form id="bookForm">
+                <div class="form-group">
+                    <label>Název:</label>
+                    <input type="text" id="bookTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Autor:</label>
+                    <select id="bookAuthor" required>
+                        <option value="">Vyberte autora</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Rok:</label>
+                    <input type="number" id="bookYear" required>
+                </div>
+                <button type="submit">Přidat knihu</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+
+        async function loadAuthors() {
+            try {
+                const response = await fetch(`${API_URL}/authors`);
+                const authors = await response.json();
+                const tbody = document.getElementById('authorsBody');
+                const select = document.getElementById('bookAuthor');
+                
+                if (authors.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="empty">Zatím žádní autoři</td></tr>';
+                } else {
+                    tbody.innerHTML = authors.map(author => `
+                        <tr>
+                            <td>${author.id}</td>
+                            <td>${author.name}</td>
+                            <td>${author.country}</td>
+                        </tr>
+                    `).join('');
+                }
+                
+                select.innerHTML = '<option value="">Vyberte autora</option>' + 
+                    authors.map(author => `<option value="${author.id}">${author.name}</option>`).join('');
+            } catch (error) {
+                console.error('Chyba při načítání autorů:', error);
+                document.getElementById('authorsBody').innerHTML = 
+                    '<tr><td colspan="3" class="empty">Chyba při načítání dat</td></tr>';
+            }
+        }
+
+        async function loadBooks() {
+            try {
+                const response = await fetch(`${API_URL}/books`);
+                const books = await response.json();
+                const tbody = document.getElementById('booksBody');
+                
+                if (books.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="empty">Zatím žádné knihy</td></tr>';
+                } else {
+                    tbody.innerHTML = books.map(book => `
+                        <tr>
+                            <td>${book.id}</td>
+                            <td>${book.title}</td>
+                            <td>${book.author_name}</td>
+                            <td>${book.year}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Chyba při načítání knih:', error);
+                document.getElementById('booksBody').innerHTML = 
+                    '<tr><td colspan="4" class="empty">Chyba při načítání dat</td></tr>';
+            }
+        }
+
+        document.getElementById('authorForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('authorName').value;
+            const country = document.getElementById('authorCountry').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/authors`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({name, country})
+                });
+                
+                if (response.ok) {
+                    document.getElementById('authorForm').reset();
+                    loadAuthors();
+                    alert('Autor přidán!');
+                }
+            } catch (error) {
+                console.error('Chyba:', error);
+                alert('Chyba při přidávání autora');
+            }
+        });
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('bookTitle').value;
+            const author_id = document.getElementById('bookAuthor').value;
+            const year = document.getElementById('bookYear').value;
+            
+            try {
+                const response = await fetch(`${API_URL}/books`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({title, author_id: parseInt(author_id), year: parseInt(year)})
+                });
+                
+                if (response.ok) {
+                    document.getElementById('bookForm').reset();
+                    loadBooks();
+                    alert('Kniha přidána!');
+                }
+            } catch (error) {
+                console.error('Chyba:', error);
+                alert('Chyba při přidávání knihy');
+            }
+        });
+
+        // Načtení dat při startu
+        loadAuthors();
+        loadBooks();
+        
+        // Aktualizace každých 5 sekund
+        setInterval(() => {
+            loadAuthors();
+            loadBooks();
+        }, 5000);
+    </script>
+</body>
+</html>
